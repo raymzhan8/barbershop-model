@@ -1,9 +1,9 @@
 import os
-from basic_pitch.inference import predict
+from basic_pitch.inference import predict_and_save
+from basic_pitch import ICASSP_2022_MODEL_PATH
 
 TAGS_DIR = "./tags"
 MIDI_DIR = "./tags-midi"
-
 os.makedirs(MIDI_DIR, exist_ok=True)
 
 for fname in sorted(os.listdir(TAGS_DIR)):
@@ -15,27 +15,27 @@ for fname in sorted(os.listdir(TAGS_DIR)):
 
     midi_out_path = os.path.join(MIDI_DIR, f"{base_name}.mid")
 
-    # Optional: skip if we already made this MIDI
     if os.path.exists(midi_out_path):
         print(f"Skipping {fname}, MIDI already exists at {midi_out_path}")
         continue
 
-    # -------------------------
-    # Run Basic Pitch
-    # -------------------------
+    print(f"-> Transcribing {audio_path} with Basic Pitch...")
+
     try:
-        print(f"-> Transcribing {audio_path} with Basic Pitch...")
-        model_output, midi_data, note_events = predict(audio_path)
+        # basic-pitch will automatically name outputs based on the audio filename
+        predict_and_save(
+            input_audio_path_list=[audio_path],
+            output_directory=MIDI_DIR,
+            save_midi=True,
+            sonify_midi=False,
+            save_model_outputs=True,   # <-- keeps pitch contour etc.
+            save_notes=True,          # <-- keeps per-note CSV (has freq)
+            model_path=ICASSP_2022_MODEL_PATH,
+        )
     except Exception as e:
         print(f"  ! Basic Pitch error for file {fname}: {e}")
         continue
 
-    # -------------------------
-    # Save MIDI
-    # -------------------------
-    try:
-        midi_data.write(midi_out_path)
-        print(f"  -> Saved MIDI to {midi_out_path}")
-    except Exception as e:
-        print(f"  ! Failed to write MIDI for file {fname}: {e}")
-        continue
+    # The MIDI is saved as <base_name>.mid by predict_and_save
+    # so you already have what you need + extra pitch info.
+    print(f"  -> Saved outputs for {fname} into {MIDI_DIR}")
